@@ -6,7 +6,7 @@ const path = require("path");
 
 const ICONS = [
   { name: "icon.png", size: 1024, fit: "cover", background: { r: 0, g: 0, b: 0, alpha: 0 }, desc: "iOS & general app icon" },
-  { name: "adaptive-icon.png", size: 1024, fit: "cover", background: { r: 0, g: 0, b: 0, alpha: 0 }, desc: "Android adaptive icon foreground" },
+  { name: "adaptive-icon.png", size: 1024, fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 }, padding: true, desc: "Android adaptive icon foreground" },
   { name: "favicon.png", size: 48, fit: "cover", background: { r: 0, g: 0, b: 0, alpha: 0 }, desc: "Web favicon" },
   { name: "splash-icon.png", size: 200, fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 }, desc: "Splash screen icon" },
 ];
@@ -66,7 +66,7 @@ async function main() {
 
   // Extract color from pixel at position (2,2)
   const { data: pixel } = await sharp(resolvedInput)
-    .extract({ left: 1, top: 1, width: 1, height: 1 })
+    .extract({ left: 9, top: 9, width: 1, height: 1 })
     .raw()
     .toBuffer({ resolveWithObject: true });
   const dominantColor = `#${pixel[0].toString(16).padStart(2, "0")}${pixel[1].toString(16).padStart(2, "0")}${pixel[2].toString(16).padStart(2, "0")}`;
@@ -82,13 +82,28 @@ async function main() {
   await Promise.all(
     ICONS.map(async (icon) => {
       const outPath = path.join(outDir, icon.name);
-      await sharp(resolvedInput)
-        .resize(icon.size, icon.size, {
-          fit: icon.fit,
-          background: icon.background,
+      if (icon.padding) {
+        // Android adaptive icons: place icon within safe zone (~72% of canvas)
+        const innerSize = Math.round(icon.size * 0.72);
+        const foreground = await sharp(resolvedInput)
+          .resize(innerSize, innerSize, { fit: "contain", background: icon.background })
+          .png()
+          .toBuffer();
+        await sharp({
+          create: { width: icon.size, height: icon.size, channels: 4, background: icon.background },
         })
-        .png()
-        .toFile(outPath);
+          .composite([{ input: foreground, gravity: "centre" }])
+          .png()
+          .toFile(outPath);
+      } else {
+        await sharp(resolvedInput)
+          .resize(icon.size, icon.size, {
+            fit: icon.fit,
+            background: icon.background,
+          })
+          .png()
+          .toFile(outPath);
+      }
       console.log(`  ✓ ${icon.name} (${icon.size}x${icon.size}) — ${icon.desc}`);
     })
   );

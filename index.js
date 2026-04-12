@@ -64,7 +64,7 @@ async function main() {
     console.warn("Warning: No app.json or app.config.ts/js found. Are you in an Expo project?");
   }
 
-  // Extract color from pixel at position (2,2)
+  // Extract color from pixel at position (10,10)
   const { data: pixel } = await sharp(resolvedInput)
     .extract({ left: 9, top: 9, width: 1, height: 1 })
     .raw()
@@ -161,6 +161,7 @@ async function main() {
         // Legacy expo.splash (if present)
         if (expo.splash) {
           expo.splash.image = "./assets/images/splash-icon.png";
+          expo.splash.backgroundColor = dominantColor;
         }
 
         fs.writeFileSync(appJsonPath, JSON.stringify(appJson, null, 2) + "\n");

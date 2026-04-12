@@ -1,6 +1,6 @@
 {
   "name": "add-expo-icon",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Generate all required Expo app icons from a single image",
   "bin": {
     "add-expo-icon": "./index.js"
